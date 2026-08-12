@@ -1,0 +1,96 @@
+using System;
+using System.Collections.Generic;
+using System.Net;
+using System.Net.Http;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using System.Threading;
+using System.Threading.Tasks;
+
+class GitHubClient
+{
+    private const string GitHubApiUrl = "https://api.github.com/users/{0}/events";
+
+    private readonly HttpClient httpClient;
+
+    public GitHubClient()
+    {
+        httpClient = new HttpClient
+        {
+            Timeout = TimeSpan.FromSeconds(15)
+        };
+
+        httpClient.DefaultRequestHeaders.Add("User-Agent", "GithubActivityCLI");
+    }
+
+    public async Task<List<GitHubEvent>> GetUserEventsAsync(
+        string username,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(username))
+        {
+            throw new ArgumentException("Username cannot be empty.");
+        }
+
+        string url = string.Format(GitHubApiUrl, username);
+
+        using HttpResponseMessage response = await httpClient.GetAsync(
+            url,
+            cancellationToken);
+
+        if (response.StatusCode == HttpStatusCode.NotFound)
+        {
+            throw new HttpRequestException(
+                "User not found. Please check the username.");
+        }
+
+        response.EnsureSuccessStatusCode();
+
+        string json = await response.Content.ReadAsStringAsync();
+
+        // Deserialize the GitHub API response into strongly typed objects.
+        List<GitHubEvent> events =
+            JsonSerializer.Deserialize<List<GitHubEvent>>(
+                json,
+                new JsonSerializerOptions
+                {
+                    PropertyNameCaseInsensitive = true
+                })
+            ?? new List<GitHubEvent>();
+
+        return events;
+    }
+}
+
+class GitHubEvent
+{
+    [JsonPropertyName("type")]
+    public string? Type { get; set; }
+
+    [JsonPropertyName("repo")]
+    public GitHubRepository? Repo { get; set; }
+
+    [JsonPropertyName("payload")]
+    public GitHubEventPayload? Payload { get; set; }
+}
+
+class GitHubRepository
+{
+    [JsonPropertyName("name")]
+    public string? Name { get; set; }
+}
+
+class GitHubEventPayload
+{
+    [JsonPropertyName("action")]
+    public string? Action { get; set; }
+
+    [JsonPropertyName("commits")]
+    public List<GitHubCommit>? Commits { get; set; }
+}
+
+class GitHubCommit
+{
+    [JsonPropertyName("sha")]
+    public string? Sha { get; set; }
+}
