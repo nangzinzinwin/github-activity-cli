@@ -7,7 +7,8 @@ using System.Text.Json.Serialization;
 using System.Threading;
 using System.Threading.Tasks;
 
-class GitHubClient
+// Handles communication with the GitHub API.
+public class GitHubClient
 {
     private const string GitHubApiUrl = "https://api.github.com/users/{0}/events";
 
@@ -23,6 +24,7 @@ class GitHubClient
         httpClient.DefaultRequestHeaders.Add("User-Agent", "GithubActivityCLI");
     }
 
+    // Retrieves a user's public GitHub events from the API.
     public async Task<List<GitHubEvent>> GetUserEventsAsync(
         string username,
         CancellationToken cancellationToken = default)
@@ -48,7 +50,7 @@ class GitHubClient
 
         string json = await response.Content.ReadAsStringAsync();
 
-        // Deserialize the GitHub API response into strongly typed objects.
+        // Converts the JSON response into strongly typed GitHub event objects.
         List<GitHubEvent> events =
             JsonSerializer.Deserialize<List<GitHubEvent>>(
                 json,
@@ -62,7 +64,8 @@ class GitHubClient
     }
 }
 
-class GitHubEvent
+// Represents a GitHub event returned by the API.
+public class GitHubEvent
 {
     [JsonPropertyName("type")]
     public string? Type { get; set; }
@@ -74,13 +77,15 @@ class GitHubEvent
     public GitHubEventPayload? Payload { get; set; }
 }
 
-class GitHubRepository
+// Represents repository information from a GitHub event.
+public class GitHubRepository
 {
     [JsonPropertyName("name")]
     public string? Name { get; set; }
 }
 
-class GitHubEventPayload
+// Represents event-specific information from the GitHub API.
+public class GitHubEventPayload
 {
     [JsonPropertyName("action")]
     public string? Action { get; set; }
@@ -89,7 +94,8 @@ class GitHubEventPayload
     public List<GitHubCommit>? Commits { get; set; }
 }
 
-class GitHubCommit
+// Represents a commit included in a GitHub push event.
+public class GitHubCommit
 {
     [JsonPropertyName("sha")]
     public string? Sha { get; set; }
