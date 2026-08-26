@@ -1,11 +1,11 @@
 using System;
 using System.Threading.Tasks;
 
-class Program
+public class Program
 {
     private const string DefaultUsername = "torvalds";
 
-    static async Task Main(string[] args)
+    public static async Task Main(string[] args)
     {
         string username = GetUsername(args);
 
@@ -27,7 +27,7 @@ class Program
         }
     }
 
-    static string GetUsername(string[] args)
+    private static string GetUsername(string[] args)
     {
         if (args != null && args.Length > 0 && !string.IsNullOrWhiteSpace(args[0]))
         {
