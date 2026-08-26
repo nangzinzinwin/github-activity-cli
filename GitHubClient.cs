@@ -12,16 +12,16 @@ public class GitHubClient
 {
     private const string GitHubApiUrl = "https://api.github.com/users/{0}/events";
 
-    private readonly HttpClient httpClient;
+    private readonly HttpClient _httpClient;
 
     public GitHubClient()
     {
-        httpClient = new HttpClient
+        _httpClient = new HttpClient
         {
             Timeout = TimeSpan.FromSeconds(15)
         };
 
-        httpClient.DefaultRequestHeaders.Add("User-Agent", "GithubActivityCLI");
+        _httpClient.DefaultRequestHeaders.Add("User-Agent", "GithubActivityCLI");
     }
 
     // Retrieves a user's public GitHub events from the API.
@@ -36,7 +36,7 @@ public class GitHubClient
 
         string url = string.Format(GitHubApiUrl, username);
 
-        using HttpResponseMessage response = await httpClient.GetAsync(
+        using HttpResponseMessage response = await _httpClient.GetAsync(
             url,
             cancellationToken);
 
