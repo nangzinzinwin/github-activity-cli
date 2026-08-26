@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using Xunit;
 
 public class ActivityFormatterTests
@@ -74,6 +75,87 @@ public class ActivityFormatterTests
     }
 
     [Fact]
+    public void DisplayEvents_IssuesEvent_DisplaysClosedIssue()
+    {
+        var events = new List<GitHubEvent>
+        {
+            new GitHubEvent
+            {
+                Type = "IssuesEvent",
+                Repo = new GitHubRepository
+                {
+                    Name = "owner/repository"
+                },
+                Payload = new GitHubEventPayload
+                {
+                    Action = "closed"
+                }
+            }
+        };
+
+        string output = CaptureOutput(() =>
+            ActivityFormatter.DisplayEvents(events));
+
+        Assert.Equal(
+            "- Closed an issue in owner/repository",
+            output.Trim());
+    }
+
+    [Fact]
+    public void DisplayEvents_IssuesEvent_DisplaysReopenedIssue()
+    {
+        var events = new List<GitHubEvent>
+        {
+            new GitHubEvent
+            {
+                Type = "IssuesEvent",
+                Repo = new GitHubRepository
+                {
+                    Name = "owner/repository"
+                },
+                Payload = new GitHubEventPayload
+                {
+                    Action = "reopened"
+                }
+            }
+        };
+
+        string output = CaptureOutput(() =>
+            ActivityFormatter.DisplayEvents(events));
+
+        Assert.Equal(
+            "- Reopened an issue in owner/repository",
+            output.Trim());
+    }
+
+    [Fact]
+    public void DisplayEvents_IssuesEvent_UnknownAction_DisplaysUpdatedIssue()
+    {
+        var events = new List<GitHubEvent>
+        {
+            new GitHubEvent
+            {
+                Type = "IssuesEvent",
+                Repo = new GitHubRepository
+                {
+                    Name = "owner/repository"
+                },
+                Payload = new GitHubEventPayload
+                {
+                    Action = "unknown"
+                }
+            }
+        };
+
+        string output = CaptureOutput(() =>
+            ActivityFormatter.DisplayEvents(events));
+
+        Assert.Equal(
+            "- Updated an issue in owner/repository",
+            output.Trim());
+    }
+
+    [Fact]
     public void DisplayEvents_WatchEvent_DisplaysStarredRepository()
     {
         var events = new List<GitHubEvent>
@@ -121,16 +203,16 @@ public class ActivityFormatterTests
 
     private static string CaptureOutput(Action action)
     {
-        var originalOutput = Console.Out;
+        TextWriter originalOutput = Console.Out;
 
-        using var writer = new System.IO.StringWriter();
+        using StringWriter output = new StringWriter();
 
-        Console.SetOut(writer);
+        Console.SetOut(output);
 
         try
         {
             action();
-            return writer.ToString();
+            return output.ToString();
         }
         finally
         {
