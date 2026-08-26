@@ -1,7 +1,8 @@
 using System;
 using System.Collections.Generic;
 
-class ActivityFormatter
+// Formats GitHub events and displays them in a user-friendly format.
+public class ActivityFormatter
 {
     public static void DisplayEvents(List<GitHubEvent> events)
     {
@@ -42,6 +43,7 @@ class ActivityFormatter
         }
     }
 
+    // Converts GitHub issue actions into user-friendly display text.
     private static string FormatAction(string action)
     {
         return action switch
