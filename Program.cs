@@ -3,10 +3,13 @@ using System.Net.Http;
 using System.Text.Json;
 using System.Threading.Tasks;
 
+// Entry point for the GitHub Activity CLI application.
 public class Program
 {
+    // Default account checked when no username argument is provided.
     private const string DefaultUsername = "nangzinzinwin";
 
+    // Runs the CLI and returns a process exit code (0 for success, 1 for failure).
     public static async Task<int> Main(string[] args)
     {
         if (HasHelpFlag(args))
@@ -21,6 +24,7 @@ public class Program
         {
             Console.WriteLine($"Fetching activity for {username}...");
 
+            // Dispose the client once the request completes to release HTTP resources.
             using var client = new GitHubClient();
             var events = await client.GetUserEventsAsync(username);
 
@@ -30,6 +34,7 @@ public class Program
         }
         catch (HttpRequestException ex)
         {
+            // Covers missing users, rate limits, and non-success HTTP responses.
             Console.Error.WriteLine($"Network/API error: {ex.Message}");
             return 1;
         }
@@ -50,15 +55,18 @@ public class Program
         }
     }
 
+    // Checks whether the user requested CLI usage help.
     private static bool HasHelpFlag(string[]? args) =>
         args is { Length: > 0 } && (args[0] == "--help" || args[0] == "-h");
 
+    // Prints command usage and the configured default username.
     private static void PrintUsage()
     {
         Console.WriteLine("Usage: github-activity-cli [username]");
         Console.WriteLine($"Default username: {DefaultUsername}");
     }
 
+    // Resolves the target GitHub username from CLI arguments or falls back to default.
     private static string GetUsername(string[]? args)
     {
         if (args is { Length: > 0 } && !string.IsNullOrWhiteSpace(args[0]))
