@@ -1,5 +1,7 @@
 # github-activity-cli
 
+[![.NET](https://github.com/nangzinzinwin/github-activity-cli/actions/workflows/dotnet.yml/badge.svg)](https://github.com/nangzinzinwin/github-activity-cli/actions/workflows/dotnet.yml)
+
 A command-line interface (CLI) tool built in C# (.NET 8) that fetches and formats a GitHub user's public activity events from the GitHub REST API.
 
 ## Features
