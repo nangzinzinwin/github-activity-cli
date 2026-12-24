@@ -7,12 +7,18 @@ using System.Text.Json.Serialization;
 using System.Threading;
 using System.Threading.Tasks;
 
-// Handles communication with the GitHub API.
-public class GitHubClient
+// Handles communication with the GitHub REST API.
+public sealed class GitHubClient : IDisposable
 {
-    private const string GitHubApiUrl = "https://api.github.com/users/{0}/events";
+    private const string GitHubApiUrlTemplate = "https://api.github.com/users/{0}/events";
+
+    private static readonly JsonSerializerOptions SerializerOptions = new()
+    {
+        PropertyNameCaseInsensitive = true
+    };
 
     private readonly HttpClient _httpClient;
+    private bool _disposed;
 
     public GitHubClient()
     {
@@ -29,38 +35,48 @@ public class GitHubClient
         string username,
         CancellationToken cancellationToken = default)
     {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+
         if (string.IsNullOrWhiteSpace(username))
         {
-            throw new ArgumentException("Username cannot be empty.");
+            throw new ArgumentException("Username cannot be empty.", nameof(username));
         }
 
-        string url = string.Format(GitHubApiUrl, username);
+        string trimmedUsername = username.Trim();
+        string encodedUsername = Uri.EscapeDataString(trimmedUsername);
+        string url = string.Format(GitHubApiUrlTemplate, encodedUsername);
 
-        using HttpResponseMessage response = await _httpClient.GetAsync(
-            url,
-            cancellationToken);
+        using HttpResponseMessage response = await _httpClient.GetAsync(url, cancellationToken);
 
         if (response.StatusCode == HttpStatusCode.NotFound)
         {
+            throw new HttpRequestException($"User '{trimmedUsername}' not found on GitHub.");
+        }
+
+        if (response.StatusCode == HttpStatusCode.Forbidden ||
+            response.StatusCode == HttpStatusCode.TooManyRequests)
+        {
             throw new HttpRequestException(
-                "User not found. Please check the username.");
+                "GitHub API rate limit exceeded. Try again later or use an authenticated request.");
         }
 
         response.EnsureSuccessStatusCode();
 
-        string json = await response.Content.ReadAsStringAsync();
+        string json = await response.Content.ReadAsStringAsync(cancellationToken);
 
-        // Converts the JSON response into strongly typed GitHub event objects.
-        List<GitHubEvent> events =
-            JsonSerializer.Deserialize<List<GitHubEvent>>(
-                json,
-                new JsonSerializerOptions
-                {
-                    PropertyNameCaseInsensitive = true
-                })
+        return JsonSerializer.Deserialize<List<GitHubEvent>>(json, SerializerOptions)
             ?? new List<GitHubEvent>();
+    }
 
-        return events;
+    public void Dispose()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _httpClient.Dispose();
+        _disposed = true;
     }
 }
 
@@ -100,3 +116,4 @@ public class GitHubCommit
     [JsonPropertyName("sha")]
     public string? Sha { get; set; }
 }
+
